@@ -21,19 +21,13 @@ mkdir -p ~/.config/mpv/scripts
 git clone https://github.com/gladrik2/mpv-youtube-chat-replay.git ~/.config/mpv/scripts/mpv-youtube-chat
 ```
 
-If that directory already contains an older non-Git version, move it outside the scripts directory before cloning. If it is already a clone of this repository, use `git -C ~/.config/mpv/scripts/mpv-youtube-chat pull --ff-only` to update.
-
-Remove or edit any old `~/.config/mpv/script-opts/mpv-youtube-chat.conf` that sets `auto_load=yes`, `font_size=22`, `lines=8`, `linger=40` or `poll=0.2` if you want the new defaults. Back up custom settings first. Disable competing chat scripts. Then:
+Disable competing chat scripts. Then:
 
 ```sh
 mpv --msg-level=mpv_youtube_chat=v --start=3600 'https://www.youtube.com/watch?v=VIDEO_ID'
 ```
 
 Press **Ctrl+j** to show/hide chat. Each newly opened video starts with chat off unless `auto_load=yes` is configured. The existing worker is not restarted on normal hide/show. `input.conf` can bind another key with `script-binding mpv_youtube_chat/youtube-chat-toggle`, or set `toggle_key` below. This is a separate binding from mpv's normal subtitle visibility toggle, so other subtitles remain independent.
-
-## Default overlay
-
-The overlay uses Arial 23, bold colored names, 29-pixel line spacing, a 420×320 rounded panel, a thin text outline, off-white text, 170 ms upward scrolling and a 1920×1080 reference canvas. Usernames receive stable colors, and the panel is placed 36 units from the top and right. The dark panel defaults to 15% opacity. The newest message enters from below and older lines scroll upward; the latest ten wrapped lines remain until displaced by new chat. The overlay uses Arial-compatible ASCII advance widths calibrated for libass, with approximate widths for other characters and clips the text to the panel. It is relative to the mpv OSD canvas rather than the encoded video itself; very nonstandard window aspect ratios may differ from ordinary ASS subtitle placement.
 
 ## Configuration
 
