@@ -80,7 +80,7 @@ The marker gates only this plugin's chat requests, not mpv's own video streaming
 
 ## Limits and testing
 
-The cache is in memory and holds a single contiguous playback window, with a soft message cap. It is not a persistent disk cache. Coverage is inferred from chat timestamps; sparse or irregular pages may temporarily leave gaps. Chat actions such as deletions, moderation and emoji images are not rendered. Top Chat vs unfiltered Live Chat is not yet selectable. yt-dlp's private APIs may change. Actual mpv playback with this revision has not been tested by the author; the original replay client was tested on a real YouTube video and earlier overlay versions were tested in mpv.
+The cache is in memory and holds a single contiguous playback window, with a soft message cap. It is not a persistent disk cache. Coverage is inferred from chat timestamps; sparse or irregular pages may temporarily leave gaps. Chat actions such as deletions, moderation and emoji images are not rendered. Top Chat vs unfiltered Live Chat is not yet selectable. yt-dlp's private APIs may change.
 
 ```sh
 python3 -m unittest -v
