@@ -1,6 +1,6 @@
 # mpv YouTube Chat Replay
 
-> Experimental release (v0.3.0). Linux-first; contributions and bug reports welcome.
+> Experimental release (v0.3.0). Linux-first
 
 Linux prototype for completed, processed YouTube livestreams. Uses mpv's Lua ASS OSD and a persistent Python worker built on yt-dlp. No full chat download, HORDE server, or local HTTP server is needed. Seeking uses the protocol described in [HORDE ADR 0036](https://jm-connell.github.io/horde/adr/0036-chat-replay-read-around-the-position/).
 
