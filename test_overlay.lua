@@ -4,13 +4,14 @@ local events, reqs, pending_page = {}, {}, nil
 local pos, paused, now = 3600, false, 0
 local poll, killed, aborted, text, toggle
 local starts, updates = 0, 0
+local url='https://www.youtube.com/watch?v=abcdefghijk'
 local tmp = os.tmpname(); os.remove(tmp)
 assert(os.execute('mkdir -m 700 '..tmp))
 local function exists(path)
     local f=io.open(tmp..'/'..path,'rb'); if not f then return false end; f:close(); return true
 end
 local mp = {
-    get_property=function() return 'https://www.youtube.com/watch?v=abcdefghijk' end,
+    get_property=function() return url end,
     get_property_number=function() return pos end,
     get_property_native=function() return paused end,
     get_time=function() return now end,
@@ -84,6 +85,17 @@ local function check()
     local count=0
     for line in text:gmatch('[^\n]+') do if line:find('\\clip',1,true) then count=count+1 end end
     assert(count==4,'expected two lines per message; got '..count..'\n'..text)
+    events['end-file']()
+    url='https://www.twitch.tv/videos/123456789'
+    pos=3600; paused=false; events['file-loaded'](); toggle()
+    assert(reqs[#reqs].at_ms==3585000)
+    local item=message('tw1',3599000,'Twitch demo'); item.color='#123456'
+    reply({id=1,first_ms=3580000,end_ms=3620000,has_next=true,items={item}})
+    assert(text:find('\\1c&H563412&',1,true),'Twitch color')
+    assert(reqs[#reqs].mode=='next','Twitch buffer threshold')
+    reply({id=2,first_ms=3610000,end_ms=3700000,has_next=true,items={item}})
+    local count=#reqs; toggle(); pos=3650; poll(); assert(#reqs==count)
+    toggle(); assert(#reqs==count,'cached Twitch resume')
     events['end-file']()
 
 end

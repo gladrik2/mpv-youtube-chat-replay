@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import time
+from urllib.parse import urlsplit
 
 from chat_replay import Replay, video_id
 
@@ -75,7 +76,7 @@ def serve(directory, make_client, idle_sleep=.1):
         except InterruptedError:
             return
         except Exception as exc:
-            # Do not repeatedly hit YouTube on failures or rate limits.
+            # Do not repeatedly hit the service on failures or rate limits.
             result = {'id': last, 'error': str(exc)}
         try:
             atomic_json(directory / 'response.json', result)
@@ -89,6 +90,10 @@ def main():
     p.add_argument('directory')
     p.add_argument('--cookies')
     args = p.parse_args()
+    if urlsplit(args.video).hostname in ('twitch.tv', 'www.twitch.tv', 'm.twitch.tv'):
+        from twitch_replay import Replay as TwitchReplay
+        serve(args.directory, lambda: TwitchReplay(args.video))
+        return
     import yt_dlp
     from yt_dlp.extractor.youtube import YoutubeBaseInfoExtractor
     opts = {'quiet': True, 'no_warnings': True, 'socket_timeout': 15,

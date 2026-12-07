@@ -66,3 +66,13 @@ look up the glyph using `getBestCmap()`, read its advance from the `hmtx`
 table, multiply by 1000 and divide by `head.unitsPerEm`, then round to the
 nearest integer. FontTools is only needed to regenerate the table, not to run
 the plugin. The two existing arrays match that calculation exactly.
+
+## Twitch VOD replay
+
+The Twitch backend is adapted from this project's independently written AGPL-3.0-only standalone probe. Public protocol references (not bundled implementations or dependencies):
+
+- https://github.com/ihabunek/twitch-dl/blob/master/twitchdl/twitch.py — persisted operation name, query hash and variables.
+- https://github.com/lay295/TwitchDownloader/blob/master/TwitchDownloaderCore/TwitchHelper.cs — public web application identifier and endpoint.
+- https://github.com/Peter3324w/slipstream#chat-replay — reported offset-page overlap and request sizes.
+
+No Twitch credentials or real chat fixtures are distributed.

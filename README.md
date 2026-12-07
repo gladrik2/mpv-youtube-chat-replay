@@ -1,4 +1,4 @@
-# mpv YouTube Chat Replay
+# mpv YouTube & Twitch Chat Replay
 
 > Experimental release (v0.3.0). Linux-first
 
@@ -29,6 +29,16 @@ mpv --msg-level=mpv_youtube_chat=v --start=3600 'https://www.youtube.com/watch?v
 
 Press **Ctrl+j** to show/hide chat. Each newly opened video starts with chat off unless `auto_load=yes` is configured. The existing worker is not restarted on normal hide/show. `input.conf` can bind another key with `script-binding mpv_youtube_chat/youtube-chat-toggle`, or set `toggle_key` below. This is a separate binding from mpv's normal subtitle visibility toggle, so other subtitles remain independent.
 
+## Twitch VODs (experimental)
+
+Open a public Twitch VOD in mpv and press **Ctrl+j**, just as for YouTube:
+
+```sh
+mpv --start=3600 'https://www.twitch.tv/videos/VIDEO_ID'
+```
+
+Twitch chat uses a standard-library Python 3.10+ backend with no additional packages. The existing Python environment and yt-dlp remain necessary for YouTube. Twitch's documented-by-community GraphQL replay operation is unofficial and can fail or change. Live channels, clips and subscriber-only authentication are not supported. The client uses overlapping offset requests, deduplicates IDs in the overlay, and stops if pagination stalls rather than skipping a potentially crowded second. Requests are spaced by at least 0.5 seconds; access errors and rate limits stop retrieval. Real Twitch username colors are used where available; emotes are text only.
+
 ## Configuration
 
 Optional `~/.config/mpv/script-opts/mpv-youtube-chat.conf` (all shown settings are defaults except the example Python path):
@@ -53,6 +63,8 @@ wrap_scale=1.0
 linger=0
 lookback=60
 prefetch=60
+twitch_lookback=15
+twitch_prefetch=30
 poll=0.033
 max_history=30000
 ```
@@ -60,7 +72,7 @@ max_history=30000
 - `background_opacity`: 0 = no panel, 0.15 = subtle, 0.73 = dark panel, 1 = opaque.
 - Layout values are on the 1920×1080 reference canvas. Increase font/line height together for larger chat. `lines` counts wrapped lines. `scroll_ms=0` disables animation. `linger=0` keeps old lines until displaced; a positive value expires messages after that many video seconds.
 - `wrap_scale`: adjusts measured text width without changing font size. Default 1.0; use 0.97 for slightly later wrapping or 1.05 for earlier wrapping if your local font differs.
-- `lookback` and `prefetch` are video seconds. `poll` is the active rendering timer interval in real seconds.
+- `lookback` and `prefetch` are YouTube video seconds; Twitch uses `twitch_lookback` and `twitch_prefetch` instead. `poll` is the active rendering timer interval in real seconds.
 - The old `x`, `y`, and `wrap_chars` options are accepted but ignored; margins and panel width replace them.
 
 ## Visibility and network behavior
@@ -68,10 +80,10 @@ max_history=30000
 | State | Behavior |
 |---|---|
 | New video, off | No chat worker or chat API requests. |
-| First enable | Start worker, initialize YouTube replay client, seek near current position. |
+| First enable | Start worker, initialize selected replay client, seek near current position. |
 | Enabled | Render from the timestamped buffer and prefetch when needed. |
 | Hide | Clear overlay, stop timer, retain current buffer, continuation tokens, and worker. |
-| Hidden | No new chat requests are scheduled. The worker checks an enable marker before starting each high-level YouTube HTTP operation. A request already in progress may finish; its result is not merged into the Lua cache until chat is re-enabled. |
+| Hidden | No new chat requests are scheduled. The worker checks an enable marker before starting each high-level chat HTTP operation. A request already in progress may finish; its result is not merged into the Lua cache until chat is re-enabled. |
 | Resume within buffer | Display cached chat immediately; no new seek. Prefetch if needed. |
 | Resume outside buffer | Request new playback region; distant seeks replace the old buffer. |
 | Close/change video | Tear down worker and session. |
@@ -91,15 +103,15 @@ Python tests mock YouTube networking, including hiding between HTTP calls and pr
 
 ## Privacy and service limits
 
-The worker contacts YouTube only for chat when enabled (an in-flight request can
+The worker contacts YouTube or Twitch only for chat when enabled (an in-flight request can
 finish after hiding). Playback itself still uses mpv's normal networking. Chat
 messages are held in memory and briefly exchanged through a private temporary
 session directory. Session files are removed on normal teardown; a crash may
 leave temporary files behind. Optional cookies are sensitive: never commit them,
 share them in issue reports, or paste them into public logs. Use chat replay only
-for videos you are authorized to access, respect YouTube's applicable terms and
+for videos you are authorized to access, respect the applicable YouTube and Twitch terms and
 rate limits, and do not use this tool to evade access restrictions. An open-source
-license grants rights to the code, not to YouTube's services or chat content.
+license grants rights to the code, not to either platform's services or chat content.
 
 ## License and credits
 
