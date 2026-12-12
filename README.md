@@ -39,6 +39,16 @@ mpv --start=3600 'https://www.twitch.tv/videos/VIDEO_ID'
 
 Twitch chat uses a standard-library Python 3.10+ backend with no additional packages. The existing Python environment and yt-dlp remain necessary for YouTube. Twitch's documented-by-community GraphQL replay operation is unofficial and can fail or change. Live channels, clips and subscriber-only authentication are not supported. The client uses overlapping offset requests, deduplicates IDs in the overlay, and stops if pagination stalls rather than skipping a potentially crowded second. Requests are spaced by at least 0.5 seconds; access errors and rate limits stop retrieval. Real Twitch username colors are used where available; emotes are text only.
 
+### Experimental timestamp correction
+
+Twitch may report chat offsets inconsistent with the VOD and message creation times. Inspired by [TwitchDownloader #1347](https://github.com/lay295/TwitchDownloader/pull/1347), this optional mode compares those clocks once per worker session. It takes at least five agreeing unique messages (at least 80% of usable samples, within two seconds of the median, spanning at least three seconds). Only confirmed archives with a positive estimate of 5–600 seconds are corrected automatically. The estimate is rounded to seconds; seek targets are shifted in the opposite direction from displayed timestamps, while pagination retains raw API offsets.
+
+```sh
+mpv --script-opts-add=mpv-youtube-chat-twitch_sync=auto 'https://www.twitch.tv/videos/VIDEO_ID'
+```
+
+Modes: `off` (default, no additional API calls), `diagnose` (report estimate, no correction), `auto` (apply qualifying positive correction). Look for `Twitch sync:` in the terminal. Opting in adds one metadata request and, if corrected, one extra seek request when chat is first enabled. Requests are gated and throttled as usual. Reopen the VOD to recalibrate. Missing or inconsistent timestamps produce no correction; metadata API errors stop the worker, so reopen with `off` if necessary. Wall-clock timestamps can themselves be wrong (see [TwitchDownloader #1342](https://github.com/lay295/TwitchDownloader/pull/1342)); a consistent estimate is not proof of video synchronization. Negative offsets, highlights, large shifts, missing video segments and mpv clock drift are not automatically corrected. No YouTube behavior changes.
+
 ## Configuration
 
 Optional `~/.config/mpv/script-opts/mpv-youtube-chat.conf` (all shown settings are defaults except the example Python path):
@@ -65,6 +75,7 @@ lookback=60
 prefetch=60
 twitch_lookback=15
 twitch_prefetch=30
+twitch_sync=off
 poll=0.033
 max_history=30000
 ```

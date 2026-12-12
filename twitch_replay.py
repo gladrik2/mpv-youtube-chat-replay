@@ -5,7 +5,7 @@ import json
 import math
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -76,6 +76,7 @@ class Page:
     warnings: list
     elapsed_s: float = 0
     response_bytes: int = 0
+    creation_samples: list = field(default_factory=list)
 
 
 def parse_page(result, requested_s):
@@ -99,7 +100,7 @@ def parse_page(result, requested_s):
     has_next = info['hasNextPage']
     if not edges and has_next:
         raise ReplayError('Empty page with more pages advertised; stopping (possible throttling)')
-    items, seen, offsets, warnings = [], set(), [], []
+    items, seen, offsets, warnings, creation_samples = [], set(), [], [], []
     for edge in edges:
         node = edge.get('node') if isinstance(edge, dict) else None
         if not isinstance(node, dict):
@@ -112,6 +113,7 @@ def parse_page(result, requested_s):
         if key in seen:
             continue
         seen.add(key)
+        creation_samples.append((ms, node.get('createdAt')))
         author = node.get('commenter') or {}
         msg = node.get('message') or {}
         if not isinstance(author, dict) or not isinstance(msg, dict):
@@ -131,7 +133,8 @@ def parse_page(result, requested_s):
         warnings.append('Empty terminal page reported by server; cannot independently verify completeness.')
     items.sort(key=lambda item: item['offset_ms'])
     return Page(requested_s, items, min(offsets, default=None), max(offsets, default=None), has_next,
-                len(edges), len(edges)-len(items), reordered, warnings)
+                len(edges), len(edges)-len(items), reordered, warnings,
+                creation_samples=creation_samples)
 
 
 class Replay:
@@ -151,17 +154,20 @@ class Replay:
         # Twitch needs no bootstrap HTTP request.
         pass
 
-    def fetch(self, seconds):
-        if not 0 <= seconds <= MAX_OFFSET:
-            raise ReplayError('Offset outside GraphQL Int range')
+    def request(self, body):
         if self.last_request is not None:
             time.sleep(max(0, self.min_interval-(time.monotonic()-self.last_request)))
         self.before_request()
-        start = self.last_request = time.monotonic()
+        self.last_request = time.monotonic()
         self.requests += 1
-        raw, size = self.transport(payload(self.vod, seconds))
+        return self.transport(body)
+
+    def fetch(self, seconds):
+        if not 0 <= seconds <= MAX_OFFSET:
+            raise ReplayError('Offset outside GraphQL Int range')
+        raw, size = self.request(payload(self.vod, seconds))
         page = parse_page(raw, seconds)
-        page.elapsed_s = round(time.monotonic()-start, 3)
+        page.elapsed_s = round(time.monotonic()-self.last_request, 3)
         page.response_bytes = size
         return page
 

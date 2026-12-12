@@ -89,10 +89,15 @@ def main():
     p.add_argument('video')
     p.add_argument('directory')
     p.add_argument('--cookies')
+    p.add_argument('--twitch-sync', choices=('off', 'diagnose', 'auto'), default='off')
     args = p.parse_args()
     if urlsplit(args.video).hostname in ('twitch.tv', 'www.twitch.tv', 'm.twitch.tv'):
-        from twitch_replay import Replay as TwitchReplay
-        serve(args.directory, lambda: TwitchReplay(args.video))
+        if args.twitch_sync == 'off':
+            from twitch_replay import Replay as TwitchReplay
+            serve(args.directory, lambda: TwitchReplay(args.video))
+        else:
+            from twitch_sync import SynchronizedReplay
+            serve(args.directory, lambda: SynchronizedReplay(args.video, sync_mode=args.twitch_sync))
         return
     import yt_dlp
     from yt_dlp.extractor.youtube import YoutubeBaseInfoExtractor

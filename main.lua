@@ -13,7 +13,7 @@ local o = {
     background_opacity = 0.15, corner_radius = 9, scroll_ms = 170,
     wrap_scale = 1.0,
     linger = 0, lookback = 60, prefetch = 60, poll = 0.033,
-    twitch_lookback = 15, twitch_prefetch = 30,
+    twitch_lookback = 15, twitch_prefetch = 30, twitch_sync = 'off',
     max_history = 30000,
     -- Accepted for compatibility with older config files; no longer used.
     x = 24, y = 665, wrap_chars = 62,
@@ -349,6 +349,7 @@ local function start()
     local ok,err=set_gate(s,true)
     if not ok then failure(s,err); return end
     local args={o.python,script_dir..'/chat_worker.py',url,dir}
+    if provider=='twitch' then args[#args+1]='--twitch-sync'; args[#args+1]=o.twitch_sync end
     if o.cookies~='' then args[#args+1]='--cookies'; args[#args+1]=o.cookies end
     s.process=mp.command_native_async({name='subprocess',args=args,capture_stdout=false,capture_stderr=true,playback_only=false},function(success,result,err)
         if session~=s then return end

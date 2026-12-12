@@ -76,3 +76,7 @@ The Twitch backend is adapted from this project's independently written AGPL-3.0
 - https://github.com/Peter3324w/slipstream#chat-replay — reported offset-page overlap and request sizes.
 
 No Twitch credentials or real chat fixtures are distributed.
+
+### Experimental timestamp synchronization
+
+Independent implementation of the timestamp-comparison idea in TwitchDownloader PRs [#1347](https://github.com/lay295/TwitchDownloader/pull/1347) and [#1342](https://github.com/lay295/TwitchDownloader/pull/1342). The new code uses multi-message agreement, bounded opt-in correction and inverse seek mapping; no C# source is copied. The video metadata fields are documented by the public protocol implementations cited above.
