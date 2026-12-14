@@ -22,6 +22,11 @@ class ReplayError(Exception):
     pass
 
 
+class CommentsServiceError(ReplayError):
+    """Twitch's generic comments service error; not necessarily end of replay."""
+    error_kind = 'twitch_comments_service'
+
+
 def video_id(value):
     value = value.strip()
     if re.fullmatch(r'[0-9]{1,20}', value):
@@ -86,7 +91,14 @@ def parse_page(result, requested_s):
         raise ReplayError('Unexpected GraphQL response')
     if result.get('errors') or result.get('error'):
         errors = result.get('errors') or result.get('error')
-        raise ReplayError('GraphQL error; stopping: '+json.dumps(errors, ensure_ascii=False)[:1000])
+        error_type = ReplayError
+        if (not result.get('error') and isinstance(errors, list) and len(errors) == 1
+                and isinstance(errors[0], dict)
+                and errors[0].get('message') == 'service error'
+                and errors[0].get('path') == ['video', 'comments']
+                and not errors[0].get('extensions')):
+            error_type = CommentsServiceError
+        raise error_type('GraphQL error; stopping: '+json.dumps(errors, ensure_ascii=False)[:1000])
     data = result.get('data')
     video = data.get('video') if isinstance(data, dict) else None
     if not isinstance(video, dict):

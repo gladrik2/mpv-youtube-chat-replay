@@ -78,6 +78,9 @@ def serve(directory, make_client, idle_sleep=.1):
         except Exception as exc:
             # Do not repeatedly hit the service on failures or rate limits.
             result = {'id': last, 'error': str(exc)}
+            kind = getattr(exc, 'error_kind', None)
+            if kind is not None:
+                result['error_kind'] = kind
         try:
             atomic_json(directory / 'response.json', result)
         except FileNotFoundError:

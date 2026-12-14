@@ -2,6 +2,7 @@
 -- Run with lua test_overlay.lua from this directory; no mpv required.
 local events, reqs, pending_page = {}, {}, nil
 local pos, paused, now = 3600, false, 0
+local duration, osd = nil, {}
 local poll, killed, aborted, text, toggle
 local starts, updates = 0, 0
 local url='https://www.youtube.com/watch?v=abcdefghijk'
@@ -12,7 +13,7 @@ local function exists(path)
 end
 local mp = {
     get_property=function() return url end,
-    get_property_number=function() return pos end,
+    get_property_number=function(name) if name=='duration' then return duration end; return pos end,
     get_property_native=function() return paused end,
     get_time=function() return now end,
     get_script_directory=function() return '.' end,
@@ -21,7 +22,7 @@ local mp = {
     command_native_async=function() starts=starts+1; return 123 end,
     abort_async_command=function(id) assert(id==123); aborted=true end,
     add_periodic_timer=function(_,fn) poll=fn; return {kill=function() killed=true end} end,
-    osd_message=function() end,
+    osd_message=function(s) osd[#osd+1]=s end,
     register_event=function(name,fn) events[name]=fn end,
     add_key_binding=function(key,name,fn) assert(key=='Ctrl+j'); toggle=fn end,
 }
@@ -97,6 +98,32 @@ local function check()
     local count=#reqs; toggle(); pos=3650; poll(); assert(#reqs==count)
     toggle(); assert(#reqs==count,'cached Twitch resume')
     events['end-file']()
+
+    -- The final page can advertise another page, then fail at the comments endpoint.
+    local function tail_case(dur, kind, graceful)
+        duration=dur; pos=6110; paused=false
+        events['file-loaded'](); toggle()
+        reply({id=1,first_ms=6052000,end_ms=6135000,has_next=true,items={message('last',6109000,'Final chat')}})
+        assert(reqs[#reqs].mode=='next')
+        local requests, notices=#reqs,#osd
+        reply({id=2,error='GraphQL error; stopping: service error',error_kind=kind})
+        if graceful then
+            assert(text:find('Final chat',1,true),'final messages retained')
+            assert(#osd==notices,'no EOF error OSD')
+            pos=6140; poll(); assert(#reqs==requests,'no repeat request after probable EOF')
+            toggle(); toggle(); assert(#reqs==requests,'resume retains EOF cache')
+            pos=6000; events.seek(); poll(); assert(#reqs==requests+1 and reqs[#reqs].mode=='seek','earlier seek fetches again')
+        else
+            assert(#osd==notices+1 and text=='','non-EOF error remains visible')
+            poll(); assert(#reqs==requests)
+        end
+        events['end-file']()
+    end
+    tail_case(6150,'twitch_comments_service',true)
+    tail_case(7200,'twitch_comments_service',false)
+    tail_case(nil,'twitch_comments_service',false)
+    tail_case(6150,nil,false)
+    duration=nil
 
 end
 local ok, err = pcall(check)

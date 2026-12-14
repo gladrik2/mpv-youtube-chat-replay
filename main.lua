@@ -247,7 +247,21 @@ end
 local function merge(s, page, t)
     local p = s.pending; s.pending = nil
     if p.stale then return end
-    if page.error then failure(s,page.error); return end
+    if page.error then
+        -- Twitch sometimes advertises another page but returns a generic comments
+        -- service error at the tail. Only accept this as a probable EOF when a
+        -- successful page already reached the final minute of a known VOD duration.
+        local duration = mp.get_property_number('duration')
+        if s.provider=='twitch' and p.mode=='next' and s.lo and s.hi
+                and page.error_kind=='twitch_comments_service'
+                and duration and duration>0
+                and math.abs(duration*1000-s.hi)<=60000 then
+            s.has_next, s.stalled, s.pagination_stalled, s.retry_at = false,false,false,0
+            msg.verbose('Twitch chat: probable end of replay (comments service error near VOD end); keeping cached chat')
+            return
+        end
+        failure(s,page.error); return
+    end
     for _, warning in ipairs(page.warnings or {}) do msg.warn(warning) end
     local prev_end = s.hi
     if type(page.first_ms)~='number' then page.first_ms=nil end

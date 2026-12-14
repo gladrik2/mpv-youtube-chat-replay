@@ -39,6 +39,10 @@ mpv --start=3600 'https://www.twitch.tv/videos/VIDEO_ID'
 
 Twitch chat uses a standard-library Python 3.10+ backend with no additional packages. The existing Python environment and yt-dlp remain necessary for YouTube. Twitch's documented-by-community GraphQL replay operation is unofficial and can fail or change. Live channels, clips and subscriber-only authentication are not supported. The client uses overlapping offset requests, deduplicates IDs in the overlay, and stops if pagination stalls rather than skipping a potentially crowded second. Requests are spaced by at least 0.5 seconds; access errors and rate limits stop retrieval. Real Twitch username colors are used where available; emotes are text only.
 
+### End of replay
+
+If a successful Twitch page reaches within 60 seconds of mpv's reported VOD duration and the next request returns exactly the generic GraphQL comments service error, the overlay treats this as a probable end of chat, retains cached messages, and stops prefetching. A verbose log records the decision. Seeking before the buffered window fetches chat again. This is a heuristic, not a guarantee that the final chat page was complete. Errors elsewhere, unknown duration, rate limits and access errors remain visible.
+
 ### Experimental timestamp correction
 
 Twitch may report chat offsets inconsistent with the VOD and message creation times. Inspired by [TwitchDownloader #1347](https://github.com/lay295/TwitchDownloader/pull/1347), this optional mode compares those clocks once per worker session. It takes at least five agreeing unique messages (at least 80% of usable samples, within two seconds of the median, spanning at least three seconds). Only confirmed archives with a positive estimate of 5–600 seconds are corrected automatically. The estimate is rounded to seconds; seek targets are shifted in the opposite direction from displayed timestamps, while pagination retains raw API offsets.
